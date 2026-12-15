@@ -150,6 +150,9 @@
     @media(max-width:430px){.welcome-dialogue{padding:14px}.welcome-line{font-size:18px;max-height:36dvh}.welcome-speaker{font-size:16px}.avatar-expression-preview{grid-template-columns:minmax(0,1fr) 120px;gap:10px}.portrait-director b{font-size:17px}.portrait-director p{font-size:16px}.portrait-route b{font-size:16px}.portrait-route small{font-size:14px}.nearby-card{max-width:210px}.nearby-card b{font-size:15px}.tabbar button{font-size:10px}}
     @media(prefers-reduced-motion:reduce){.portrait-avatar[data-expression],.portrait-avatar[data-expression] .portrait-head,.portrait-avatar[data-expression] .portrait-hand,.portrait-avatar[data-expression] .portrait-foot,.welcome-cinematic.gesture-arrival .welcome-figure.mayor,.welcome-cinematic.gesture-arrival .welcome-figure.mayor .figure-hand{animation:none!important}}
   </style>
+  <style>
+    html.snug-welcome-active .snug-help-backdrop{z-index:1000!important}
+  </style>
   <style id="snug-start-screen-styles">
     html.snug-start-open,[data-generated-space-root][inert]{overflow:hidden}
     .snug-start-screen{position:fixed;z-index:500;display:grid;grid-template-rows:minmax(210px,1fr) auto;overflow:auto;inset:0;background:#b8dff0;color:#2c3437;overscroll-behavior:contain;transition:opacity .24s ease,visibility .24s ease}
@@ -752,7 +755,8 @@
         },900);
       };
       const syncOptStates=()=>{const state=window.__snugAudio?.state;if(!state)return;screen.querySelectorAll('[data-opt-state]').forEach(el=>{const on=el.dataset.optState==='music'?state.musicEnabled:state.sfxEnabled;el.textContent=on?'On':'Off';});};
-      screen.querySelectorAll('[data-opt]').forEach(button=>button.addEventListener('click',()=>{
+      screen.querySelectorAll('[data-opt]').forEach(button=>button.addEventListener('click',async()=>{
+        if(!window.__snugAudio)await window.__snugChunkLoader?.loadFeature?.('assets/snug-audio.js');
         const audio=window.__snugAudio;if(!audio)return;
         if(button.dataset.opt==='music')audio.toggleMusic();else audio.toggleSfx();
         syncOptStates();
@@ -1035,7 +1039,15 @@
         dispatchEvent(new Event('snug-core-ready'));
         loadFeatures();
       })();
-      window.__snugChunkLoader = { loadCore: window.__snugEnsureCoreReady, loadFeatures, loaded };
+      window.__snugChunkLoader = {
+        loadCore: window.__snugEnsureCoreReady,
+        loadFeatures,
+        loadFeature: src => {
+          const descriptor = features.find(node => node.dataset.src === src);
+          return descriptor ? load(descriptor) : Promise.reject(Error(`Unknown feature chunk: ${src}`));
+        },
+        loaded,
+      };
       // The menu's Google sign-in lives in the app bundle, so start loading it
       // now instead of waiting for town entry. loadCore() skips it via `loaded`,
       // and `inflight` keeps a tap-to-enter during download from double-loading it.

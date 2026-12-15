@@ -59,7 +59,7 @@
     if (!threePromise) {
       // Dynamic import resolves against the document base URL, so use the
       // full assets-relative path (same as the inline snug-cloud-billboards).
-      threePromise = import("./assets/vendor/three/three.module.js")
+      threePromise = import("./vendor/three/three.module.js")
         .then((mod) => mod)
         .catch(() => null);
     }
@@ -520,7 +520,7 @@
   // unreachable or an entry goes missing.
   function loadAccessories(THREE, mayor, gideon, lyla, accessories) {
     const acc = accessories || {};
-    import("./assets/vendor/three/GLTFLoader.js")
+    import("./vendor/three/GLTFLoader.js")
       .then(({ GLTFLoader }) => {
         const loader = new GLTFLoader();
         const swap = (url, slot, primitiveName, position) => {
@@ -994,6 +994,7 @@
       cancelAnimationFrame(state.raf);
       window.removeEventListener("resize", resize);
       document.removeEventListener("keydown", onKey, true);
+      window.removeEventListener("click", onHelpSkip, true);
       try {
         scene.traverse((o) => {
           if (o.geometry) o.geometry.dispose();
@@ -1020,7 +1021,15 @@
       e.preventDefault();
       advance();
     };
+    const onHelpSkip = (e) => {
+      if (!window.__snugWelcomeActive || !e.target.closest?.(".snug-help-backdrop .snug-help-skip")) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      document.querySelectorAll(".snug-help-backdrop").forEach((help) => help.remove());
+      finish();
+    };
     document.addEventListener("keydown", onKey, true);
+    window.addEventListener("click", onHelpSkip, true);
 
     nextEl.addEventListener("click", advance);
     skipEl.addEventListener("click", finish);
@@ -1031,23 +1040,6 @@
       if (!voiceEnabled) stopSpeech();
       else if (state.index >= 0) speak(dialogue[state.index].voice, dialogue[state.index].line);
     });
-    helpEl.addEventListener("click", () => {
-      const help = document.createElement("div");
-      help.className = "snug-help-overlay";
-      help.setAttribute("role", "dialog");
-      help.setAttribute("aria-label", "Welcome help");
-      help.innerHTML = `<section class="snug-help-card">
-        <button class="snug-help-close" type="button" aria-label="Close help">×</button>
-        <h2>Welcome to Cyclical City</h2>
-        <p>Continue the short introduction, or head straight into town.</p>
-        <button class="snug-help-skip" type="button">Skip welcoming ceremony</button>
-      </section>`;
-      help.querySelector(".snug-help-close").addEventListener("click", () => help.remove());
-      help.querySelector(".snug-help-skip").addEventListener("click", () => { help.remove(); finish(); });
-      document.body.appendChild(help);
-      help.querySelector(".snug-help-skip").focus();
-    });
-
     /* ----- go live ----- */
     document.documentElement.classList.add("snug-welcome-active");
     window.__snugWelcomeActive = true;

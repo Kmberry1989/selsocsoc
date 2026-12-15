@@ -62,7 +62,7 @@
   // CSS wheel keeps working untouched.
   const WHEEL_GLB = "assets/game-shows/whirl-of-resources/prize-wheel.glb";
   let threePromise;
-  const getThree = () => (threePromise ||= import("./assets/vendor/three/three.module.js"));
+  const getThree = () => (threePromise ||= import("./vendor/three/three.module.js"));
 
   async function ensureWheel3D() {
     if (state.wheel3d) {

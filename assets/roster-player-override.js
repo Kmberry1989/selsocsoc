@@ -73,7 +73,7 @@
   // it is a fallback, not the primary source (see swapGeometry()).
   var threePromise = null;
   try {
-    threePromise = import('./assets/vendor/three/three.module.js');
+    threePromise = import('./vendor/three/three.module.js');
   } catch (err) { threePromise = Promise.reject(err); }
   threePromise = threePromise.catch(function () { return null; });
 

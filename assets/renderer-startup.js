@@ -140,9 +140,7 @@
     const next = welcome.querySelector(".welcome-next");
     const finish = () => {
       document.removeEventListener("click", skipFromHelp, true);
-      document.removeEventListener("pointerdown", shieldHelpPointer, true);
-      document.removeEventListener("pointerup", shieldHelpPointer, true);
-      document.querySelector(".snug-help-overlay")?.remove();
+      document.querySelector(".snug-help-backdrop")?.remove();
       welcome.remove();
       document.documentElement.classList.remove("snug-welcome-active");
       window.__snugWelcomeActive = false;
@@ -156,12 +154,7 @@
       event.stopImmediatePropagation();
       finish();
     };
-    const shieldHelpPointer = (event) => {
-      if (event.target.closest?.(".snug-help-overlay")) event.stopImmediatePropagation();
-    };
     document.addEventListener("click", skipFromHelp, true);
-    document.addEventListener("pointerdown", shieldHelpPointer, true);
-    document.addEventListener("pointerup", shieldHelpPointer, true);
     window.__snugFinishWelcome = finish;
     const renderScene = () => {
       [speaker.textContent, line.textContent] = scenes[sceneIndex];
@@ -171,7 +164,8 @@
     next.addEventListener("click", () => sceneIndex === scenes.length - 1 ? finish() : (sceneIndex += 1, renderScene()));
     welcome.querySelector(".welcome-help").addEventListener("click", () => {
       const overlay = document.createElement("div");
-      overlay.className = "snug-help-overlay";
+      overlay.className = "snug-help-backdrop";
+      overlay.style.setProperty("z-index", "1000", "important");
       overlay.setAttribute("role", "dialog");
       overlay.setAttribute("aria-label", "Welcome help");
       overlay.innerHTML = '<section class="snug-help-card"><button class="snug-help-close" type="button" aria-label="Close help">×</button><h2>Welcome to Cyclical City</h2><p>Continue the short introduction, or head straight into town.</p><button class="snug-help-skip" type="button">Skip welcoming ceremony</button></section>';
