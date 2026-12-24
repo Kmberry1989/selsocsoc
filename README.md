@@ -1,6 +1,6 @@
 # Selfie Social Society — hosting project
 
-This is the complete Selfie Social Society **0.9.44** project snapshot exported on **September 21, 2026**. Upload the contents of this folder to the root of your GitHub repository, then connect that repository to Vercel and deploy the included Firebase Function.
+This is the complete Selfie Social Society project, currently labelled **0.9.45** in the downloadable archive. Upload the contents of this folder to the root of your GitHub repository, then connect that repository to Vercel and deploy the included Firebase Function.
 
 ## Deploy with GitHub + Vercel
 
@@ -15,7 +15,7 @@ The Firebase web configuration is already embedded in `index.html`. Firebase web
 
 ## Included game snapshot
 
-See `RELEASE-NOTES.md` for the exact release changes. Version 0.9.44 renames the game to Selfie Social Society while preserving the complete game and Cyclical City feature set.
+See `RELEASE-NOTES.md` for the recorded release history. The current project keeps the Selfie Social Society name and Cyclical City feature set.
 
 ## Edit the town layout
 

@@ -42,5 +42,5 @@ for (const [id, name] of Object.entries(definitions)) {
   games[id] = { name, props };
 }
 
-await writeFile(join(root, 'manifest.json'), `${JSON.stringify({ generatedAt: new Date().toISOString(), games }, null, 2)}\n`);
+await writeFile(join(root, 'manifest.json'), `${JSON.stringify({ games }, null, 2)}\n`);
 console.log(`Wrote ${relative(process.cwd(), join(root, 'manifest.json'))}`);

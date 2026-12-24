@@ -1,50 +1,74 @@
 {
- "music": [
-  {
-   "id": "board-game",
-   "file": "assets/audio/music/board-game.wav"
-  },
-  {
-   "id": "home",
-   "file": "assets/audio/music/home.wav"
-  },
-  {
-   "id": "minigames",
-   "file": "assets/audio/music/minigames.wav"
-  },
-  {
-   "id": "plaza",
-   "file": "assets/audio/music/plaza.wav"
-  },
-  {
-   "id": "shops",
-   "file": "assets/audio/music/shops.wav"
-  },
-  {
-   "id": "title-screen",
-   "file": "assets/audio/music/title-screen.wav"
-  }
- ],
- "sfx": [
-  {
-   "id": "ui-tap",
-   "file": "assets/audio/sfx/ui-tap.wav"
-  },
-  {
-   "id": "ui-confirm",
-   "file": "assets/audio/sfx/ui-confirm.wav"
-  },
-  {
-   "id": "ui-back",
-   "file": "assets/audio/sfx/ui-back.wav"
-  },
-  {
-   "id": "menu-open",
-   "file": "assets/audio/sfx/menu-open.wav"
-  },
-  {
-   "id": "game-start",
-   "file": "assets/audio/sfx/game-start.wav"
-  }
- ]
+  "music": [
+    {
+      "id": "bank",
+      "file": "assets/audio/music/bank.wav"
+    },
+    {
+      "id": "board-game",
+      "file": "assets/audio/music/board-game.wav"
+    },
+    {
+      "id": "cat-shelter",
+      "file": "assets/audio/music/cat-shelter.wav"
+    },
+    {
+      "id": "festival",
+      "file": "assets/audio/music/festival.wav"
+    },
+    {
+      "id": "footbridge",
+      "file": "assets/audio/music/footbridge.wav"
+    },
+    {
+      "id": "garden",
+      "file": "assets/audio/music/garden.wav"
+    },
+    {
+      "id": "home",
+      "file": "assets/audio/music/home.wav"
+    },
+    {
+      "id": "minigames",
+      "file": "assets/audio/music/minigames.wav"
+    },
+    {
+      "id": "plaza",
+      "file": "assets/audio/music/plaza.wav"
+    },
+    {
+      "id": "pond",
+      "file": "assets/audio/music/pond.wav"
+    },
+    {
+      "id": "shops",
+      "file": "assets/audio/music/shops.wav"
+    },
+    {
+      "id": "title-screen",
+      "file": "assets/audio/music/title-screen.wav"
+    }
+  ],
+  "sfx": [
+    {
+      "id": "game-start",
+      "file": "assets/audio/sfx/game-start.wav"
+    },
+    {
+      "id": "menu-open",
+      "file": "assets/audio/sfx/menu-open.wav"
+    },
+    {
+      "id": "ui-back",
+      "file": "assets/audio/sfx/ui-back.wav"
+    },
+    {
+      "id": "ui-confirm",
+      "file": "assets/audio/sfx/ui-confirm.wav"
+    },
+    {
+      "id": "ui-tap",
+      "file": "assets/audio/sfx/ui-tap.wav"
+    }
+  ]
 }

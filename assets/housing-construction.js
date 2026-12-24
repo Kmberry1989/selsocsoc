@@ -737,8 +737,20 @@
     root.querySelectorAll("[data-plan-tool]").forEach((b) => b.addEventListener("click", () => { state.planTool = b.dataset.planTool; renderPanel(); }));
     root.querySelectorAll("[data-floor-room]").forEach((sel) => sel.addEventListener("change", () => setFlooring(Number(sel.dataset.floorRoom), sel.value)));
     root.querySelectorAll("[data-floor-storage]").forEach((b) => b.addEventListener("click", () => {
-      const f = state.data.flooringStorage[Number(b.dataset.floorStorage)];
-      if (f) { state.data.flooringStorage.splice(Number(b.dataset.floorStorage), 1); state.data.flooring["0"] = f; save().then(() => toast(`${FLOORINGS[f].name} laid again, free of charge.`)); }
+      const index = Number(b.dataset.floorStorage);
+      const f = state.data.flooringStorage[index];
+      if (!f) return;
+      const previous = state.data.flooring["0"];
+      state.data.flooringStorage.splice(index, 1);
+      state.data.flooring["0"] = f;
+      save().then(() => {
+        toast(`${FLOORINGS[f].name} laid again, free of charge.`);
+      }).catch(() => {
+        state.data.flooring["0"] = previous;
+        state.data.flooringStorage.splice(index, 0, f);
+        renderPanel();
+        toast(state.error || "Could not save that flooring change.");
+      });
     }));
     const hit = $("[data-plan-hit]", root);
     if (!hit) return;
