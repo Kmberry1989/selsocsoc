@@ -1,0 +1,33 @@
+/* Selfie Social Society — in-room wall import tray */
+.wall-tray-fab,.wall-tray{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.wall-tray-fab{position:fixed;z-index:77;right:max(14px,calc(env(safe-area-inset-right) + 14px));bottom:calc(84px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:7px;min-height:44px;padding:6px 13px 6px 10px;border:1px solid #ffffffa6;border-radius:22px;background:var(--surface,#fffaf0);color:var(--text,#203437);box-shadow:0 6px 20px #253b3f33,0 0 0 2px #ffffff66;font-size:12px;font-weight:900;cursor:pointer;touch-action:manipulation}
+.wall-tray-fab[hidden]{display:none!important}
+.wall-tray-fab svg{width:22px;height:22px;color:#b4552d}
+.wall-tray{position:fixed;z-index:940;left:50%;bottom:0;width:min(560px,100%);max-height:66dvh;overflow:auto;overscroll-behavior:contain;padding:4px 14px calc(max(env(safe-area-inset-bottom),12px) + 6px);border:2px solid #76513a66;border-bottom:0;border-radius:24px 24px 0 0;background:var(--surface,#fffaf0);color:var(--text,#203437);box-shadow:0 -16px 52px #1720194d;transform:translate(-50%,105%);transition:transform .2s ease;touch-action:manipulation}
+.wall-tray.is-open{transform:translate(-50%,0)}
+.wall-tray[hidden]{display:none!important}
+.wall-tray-grabber{width:42px;height:4px;margin:6px auto 4px;border-radius:4px;background:#76513a55}
+.wall-tray-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 2px 10px}
+.wall-tray-head b{font-size:17px}
+.wall-tray-close{display:grid;place-items:center;width:38px;height:38px;border:0;border-radius:50%;background:var(--surface-2,#f2eee6);color:inherit;cursor:pointer}
+.wall-tray-close svg{width:18px;height:18px}
+.wall-tray-pick{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.wall-tray-tile{position:relative;display:grid;place-items:center;align-content:center;gap:8px;aspect-ratio:1.35;border:2px solid #76513a55;border-radius:16px;background:var(--surface-2,#f7f1e5);color:inherit;font-size:13px;font-weight:900;cursor:pointer}
+.wall-tray-tile svg{width:38px;height:38px;color:#b4552d}
+.wall-tray-tile:active{border-color:#b4552d}
+.wall-tray-tile.is-disabled{opacity:.45;cursor:default}
+.wall-tray-tile input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.wall-tray-preview{display:grid;gap:10px}
+.wall-tray-preview img{width:100%;max-height:34dvh;object-fit:contain;border:6px solid #76513a;border-radius:6px;background:#fff;box-shadow:0 4px 12px #2833322e}
+.wall-tray-preview-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.wall-tray-preview-actions button{min-height:46px;border:0;border-radius:12px;background:var(--surface-2,#f2eee6);color:inherit;font-size:13px;font-weight:950;cursor:pointer}
+.wall-tray-preview-actions .wall-tray-primary{background:#e76854;color:#fff}
+.wall-tray-preview-actions button:disabled{opacity:.55;cursor:default}
+.wall-tray-hung{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+.wall-tray-hung figure{position:relative;margin:0}
+.wall-tray-hung img{display:block;width:100%;aspect-ratio:1.4;object-fit:cover;border:4px solid #76513a;border-radius:4px;background:#fff}
+.wall-tray-hung button{position:absolute;top:-7px;right:-7px;display:grid;place-items:center;width:26px;height:26px;border:0;border-radius:50%;background:#203437;color:#fff;cursor:pointer;box-shadow:0 2px 6px #00000040}
+.wall-tray-hung button svg{width:12px;height:12px}
+.wall-tray-status{margin:10px 2px 0;color:var(--dim,#687476);font-size:11px;font-weight:800}
+@media(max-width:470px){.wall-tray{padding-left:11px;padding-right:11px}.wall-tray-tile{font-size:12px}.wall-tray-hung{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){.wall-tray{transition:none}}
