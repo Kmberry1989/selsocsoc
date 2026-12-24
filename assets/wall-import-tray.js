@@ -401,6 +401,7 @@
       }
       state.status = cloud ? "On the wall." : "On the wall. Saved on this device.";
       state.pending = null;
+      window.dispatchEvent(new CustomEvent("snug-wall-import", { detail: { kind: pending.kind } }));
     } finally {
       state.busy = false;
       render();
