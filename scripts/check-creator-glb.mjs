@@ -29,12 +29,16 @@ export function inspectGlb(buffer) {
     if ('uri' in entry && typeof entry.uri !== 'string') errors.push('Invalid resource URI.');
     else if (entry.uri && !entry.uri.startsWith('data:')) errors.push('External buffer or texture URI: ' + entry.uri);
   }
-  let offset = 20 + jsonSize, binLength = 0;
+  let offset = 20 + jsonSize, binLength = 0, binary;
   while (offset < buffer.length) {
     if (offset + 8 > buffer.length) { errors.push('Truncated GLB chunk header.'); break; }
     const len = buffer.readUInt32LE(offset), type = buffer.readUInt32LE(offset+4);
     if (len % 4 || len > buffer.length - offset - 8) { errors.push('Invalid GLB chunk data length.'); break; }
-    if (type === 0x004e4942) binLength += len;
+    if (type === 0x004e4942) {
+      if (binary) errors.push('Duplicate binary chunk.');
+      binary = buffer.subarray(offset + 8, offset + 8 + len);
+      binLength = len;
+    }
     offset += 8 + len;
   }
   const inlineBuffer = (document.buffers || [])[0];
@@ -51,16 +55,61 @@ export function inspectGlb(buffer) {
         start + view.byteLength > source.byteLength) errors.push('Out-of-range bufferView ' + i);
   }
   const accessors = document.accessors || [];
+  // Inspect the actual packed data, including interleaved vertex layouts.
+  function stream(accessor, width) {
+    if (accessor.bufferView === undefined) return null; // sparse or decoder-provided
+    const view = document.bufferViews?.[accessor.bufferView];
+    const start = accessor.byteOffset ?? 0, stride = view?.byteStride ?? width;
+    if (!Number.isInteger(accessor.bufferView) || !view || !Number.isSafeInteger(start) || start < 0 ||
+        !Number.isSafeInteger(stride) || stride < width ||
+        start + (accessor.count - 1) * stride + width > view.byteLength) {
+      errors.push('Accessor exceeds or references a missing bufferView.');
+      return null;
+    }
+    if (errors.length || view.buffer !== 0 || inlineBuffer?.uri || !binary || accessor.sparse) return null;
+    return { start: (view.byteOffset ?? 0) + start, stride };
+  }
   let triangles = 0, primitives = 0;
   const bounds = [];
   for (const mesh of document.meshes || []) {
     for (const prim of mesh.primitives || []) {
       primitives++;
       const position = accessors[prim.attributes?.POSITION];
-      if (!position || position.type !== 'VEC3' || !Number.isInteger(position.count) || position.count <= 0) { errors.push('Primitive missing valid POSITION accessor.'); continue; }
+      if (!Number.isInteger(prim.attributes?.POSITION) || !position || position.type !== 'VEC3' || !Number.isInteger(position.count) || position.count <= 0) { errors.push('Primitive missing valid POSITION accessor.'); continue; }
       const count = prim.indices == null ? position.count : accessors[prim.indices]?.count;
-      if (!Number.isInteger(count) || count < 0) { errors.push('Primitive missing valid index count.'); continue; }
+      if (!Number.isSafeInteger(count) || count <= 0) { errors.push('Primitive missing valid index count.'); continue; }
       const mode = prim.mode ?? 4;
+      if (!Number.isInteger(mode) || mode < 0 || mode > 6 || (mode === 4 && count % 3)) errors.push('Invalid primitive mode or incomplete triangle.');
+      if (position.componentType === 5126) {
+        const data = stream(position, 12);
+        if (data) {
+          for (let i = 0; i < position.count; i++) {
+            const offset = data.start + i * data.stride;
+            if (![0,4,8].every(k => Number.isFinite(binary.readFloatLE(offset+k)))) {
+              errors.push('Non-finite POSITION coordinate.');
+              break;
+            }
+          }
+        }
+      } else if (!(Array.isArray(document.extensionsUsed) && document.extensionsUsed.includes('KHR_mesh_quantization')) ||
+                 ![5120,5121,5122,5123].includes(position.componentType)) {
+        errors.push('Invalid POSITION component type.');
+      }
+      if (prim.indices != null) {
+        const index = accessors[prim.indices];
+        const width = new Map([[5121,1],[5123,2],[5125,4]]).get(index.componentType);
+        if (!Number.isInteger(prim.indices) || index.type !== 'SCALAR' || !width) {
+          errors.push('Invalid index accessor.');
+        } else {
+          const data = stream(index, width);
+          if (data) for (let i = 0; i < count; i++) {
+            if (binary.readUIntLE(data.start + i * data.stride, width) >= position.count) {
+              errors.push('Mesh index exceeds POSITION count.');
+              break;
+            }
+          }
+        }
+      }
       if (mode === 4) triangles += Math.floor(count / 3);
       else if (mode === 5 || mode === 6) triangles += Math.max(0, count - 2);
       if (position.min?.length === 3 && position.max?.length === 3) bounds.push({ min: position.min, max: position.max });

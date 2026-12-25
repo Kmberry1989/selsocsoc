@@ -26,3 +26,12 @@ test('duplicate or dangling branches are rejected before replacing a playing sce
   corrupt.scenes[0].nodes.push(corrupt.scenes[0].nodes[0]);
   assert.ok(h.player.validate(corrupt).some(x=>x.includes('duplicate')));
 });
+test('unsupported packs cannot displace active dialogue, legacy packs remain compatible',()=>{
+  const {player}=setup();
+  assert.equal(player.play(sample),true);
+  for(const version of [0,2,null,'future']){
+    assert.equal(player.play({...sample,version}),false);
+    assert.equal(player.playing(),true);
+  }
+  for(const version of [1,'1']) assert.equal(player.validate({...sample,version}).length,0);
+});

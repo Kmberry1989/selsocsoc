@@ -45,6 +45,7 @@
 
   function packIssues(pack) {
     if (!pack || !Array.isArray(pack.scenes) || !pack.scenes.length) return ['Dialogue pack has no scenes.'];
+    if (pack.version !== undefined && pack.version !== 1 && pack.version !== "1") return ["Unsupported dialogue version (expected 1)."];
     var issues = [], sceneIds = new Set();
     pack.scenes.forEach(function (scene) {
       if (!scene || typeof scene.id !== 'string' || !scene.id.trim() || sceneIds.has(scene.id)) {

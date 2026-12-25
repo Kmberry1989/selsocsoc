@@ -63,3 +63,5 @@ The browser used SwiftShader on Linux. Network requests for game assets in the e
 The hard-coded list excluded Mayor Mayor, Gideon and Kyle, and random selection could return undefined. The picker now offered all 14 manifest entries plus the blank player. The [Gideon full portrait](screenshots/portrait-export.png) and [Gideon and Lyla ensemble](screenshots/group-export.png) are unedited 1024 × 1024 PNG downloads. The existing peg rig shows visible seams at the neck and base and a segmented edge around the head. No artwork or original mesh files were changed.
 
 The graphics checks are functional verification on software WebGL. The builder exports, real-device performance, live multiplayer and persisted inventory are outside these results.
+
+[Second pass with browser exports, measurements and screenshots](second-pass.md)
