@@ -4,8 +4,11 @@
   "version": "0.9.45",
   "scripts": {
     "validate:assets": "node scripts/validate-assets.mjs",
-    "build": "node scripts/generate-cosmetics-manifest.mjs && node assets/audio/generate-manifest.mjs && node assets/menu-wallpaper/generate-manifest.mjs && node assets/environment-props/generate-manifest.mjs && node assets/minigames/generate-manifest.mjs && npm run validate:assets",
-    "test:town-smoke": "node scripts/playwright-town-smoke.mjs"
+    "build": "node scripts/generate-cosmetics-manifest.mjs && node assets/audio/generate-manifest.mjs && node assets/menu-wallpaper/generate-manifest.mjs && node assets/environment-props/generate-manifest.mjs && node assets/minigames/generate-manifest.mjs && npm run validate:assets && npm run validate:world",
+    "test:town-smoke": "node scripts/playwright-town-smoke.mjs",
+    "validate:world": "node scripts/validate-world-layout.mjs",
+    "test:world": "node --test tests/world-layout.test.mjs",
+    "test:creator-suite": "node --test tests/world-layout.test.mjs tests/world-editor-layers.test.mjs tests/creator-glb.test.mjs tests/creator-audio.test.mjs tests/creator-dialogue.test.mjs"
   },
   "displayName": "Selfie Social Society",
   "dependencies": {

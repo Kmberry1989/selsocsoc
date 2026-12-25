@@ -23,7 +23,7 @@
 
   const state = {
     layers: null,          // { biomePaint, npcPaths, triggerZones }
-    biomesApplied: false,
+    biomeGroups: new WeakSet(),
     paths: [],             // active patrol states
     zones: [],             // trigger zone runtime states
     lastZoneCheck: 0,
@@ -77,7 +77,7 @@
 
   // --- 1. biomePaint -------------------------------------------------------
   function applyBiomePaint(group) {
-    if (state.biomesApplied) return;
+    if (!group || state.biomeGroups.has(group)) return;
     const layers = getLayers();
     const dabs = layers && layers.biomePaint;
     if (!dabs || !dabs.length) return;
@@ -110,7 +110,7 @@
       }
     }
     if (applied > 0) {
-      state.biomesApplied = true;
+      state.biomeGroups.add(group);
       window.dispatchEvent(new CustomEvent('snug-biome-paint-ready', { detail: { count: applied } }));
     }
   }
@@ -124,6 +124,7 @@
     const layers = getLayers();
     const paths = layers && layers.npcPaths;
     if (!paths || !paths.length || !group) return;
+    state.paths = state.paths.filter((patrol) => group.getObjectById?.(patrol.object?.id));
     for (const path of paths) {
       try {
         let object = null;
@@ -171,7 +172,7 @@
   }
 
   function tickPatrols(now) {
-    if (!state.paths.length) return;
+    if (!state.paths.length || window.__snugWorld?.mode !== "village") return;
     const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     for (const patrol of state.paths) {
       const obj = patrol.object;
@@ -204,6 +205,10 @@
       obj.position.z += (dz / dist) * step;
       // Face travel direction (yaw only).
       obj.rotation.y = Math.atan2(dx, dz);
+      // NPC roster animation uses these resting values every frame. Update
+      // them with the patrol, otherwise the actor snaps back on the X axis.
+      if (Number.isFinite(obj.userData?.baseX)) obj.userData.baseX = obj.position.x;
+      if (Number.isFinite(obj.userData?.baseRotationY)) obj.userData.baseRotationY = obj.rotation.y;
     }
   }
 
@@ -282,9 +287,8 @@
         if (cfg.soundId) {
           // snug-audio.js listens for snug-sfx.
           window.dispatchEvent(new CustomEvent('snug-sfx', { detail: { id: cfg.soundId } }));
-          if (window.__snugAudio && typeof window.__snugAudio.playSfx === 'function') {
-            try { window.__snugAudio.playSfx(cfg.soundId); } catch (err) { /* event path covers it */ }
-          }
+          // The audio runtime already listens for snug-sfx; do not also
+          // call it directly, which would play the same event twice.
         }
         break;
       case 'camera':
@@ -303,8 +307,12 @@
     if (!state.zones.length) return;
     if (now - state.lastZoneCheck < 150) return; // ~7Hz is plenty
     state.lastZoneCheck = now;
-    const player = window.__snugWorld && window.__snugWorld.player;
-    if (!player || !player.position) return;
+    const world = window.__snugWorld;
+    const player = world?.player;
+    if (world?.mode !== 'village' || !player?.position) {
+      for (const zoneState of state.zones) zoneState.inside = false;
+      return;
+    }
     const px = player.position.x;
     const pz = player.position.z;
     for (const zoneState of state.zones) {
@@ -336,6 +344,10 @@
       const d = e.detail || {};
       startPatrols(d.characters || [], d.group || null);
     });
+    // The asynchronous manifest/layout request can finish after the roster.
+    // Recover the current group by its real scene name, not a second roster.
+    const existingRoster = window.__snugWorld?.scene?.getObjectByName('CylindricalCityNPCs');
+    if (existingRoster) startPatrols([], existingRoster);
     // Main loop for patrols + zones.
     const loop = (now) => {
       try {

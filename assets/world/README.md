@@ -60,3 +60,23 @@ The shipped default file also uses these game-specific type IDs. The World Edito
 - `sign`: the community-garden sign.
 
 Some `props` in `default-layout.json` (such as `source`, `instanceIndex`, and `meshIndex`) document how repeated or instanced scenery maps back to the running game. Preserve them when editing by hand.
+
+## Creator Suite contract and verification
+
+The runtime and build now use `layout-contract.mjs` for the same version-1
+validation, normalization, layer sanitizer, and partial-override merge.
+Run `npm run validate:world` and `npm run test:creator-suite` before shipping.
+
+The shipped game intentionally treats an unknown or duplicated ID as unavailable
+for placement: unknown IDs are ignored; duplicate IDs invalidate the override.
+Omitting a shipped ID keeps that object in the game. Do not interpret editor
+duplicate/delete controls as a guarantee that they will create/delete live
+objects. Existing object IDs, including the three easels, can be positioned,
+rotated, and scaled. The runtime diagnostics include validation errors, ignored
+IDs, recognized override count, and scene-applied IDs.
+
+`examples/plaza-welcome.layout.json` is an opt-in fixture. It moves the plaza
+easel by 1 m, paints a small biome patch, and sets a one-time dialogue zone with
+a canonical Gideon line. Do not replace a player's own authored layout or the
+published override while testing. Use a disposable browser route or a test copy
+of the game. The checked-in production override remains unchanged.

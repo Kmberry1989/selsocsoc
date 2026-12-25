@@ -506,26 +506,47 @@ class GameSoundEngine {
     const next = musicContext();
     if (!force && next === audioState.context) return;
     audioState.context = next;
-    const src = byId("music", next);
+    const requested = byId("music", next);
+    const fallback = next === "plaza" ? "" : byId("music", "plaza");
     const previous = audioState.music;
     audioState.music = null;
-    if (!audioState.unlocked || !audioState.musicEnabled || !src) { fadeOut(previous); return; }
-    const music = new Audio(src);
-    music.loop = true;
-    music.preload = "auto";
-    music.volume = 0;
-    music.dataset.snugMusic = next;
-    document.body.appendChild(music);
-    music.play().then(() => {
-      const started = performance.now();
-      const step = (now) => {
-        const ratio = Math.max(0, Math.min(1, (now - started) / 1800));
-        music.volume = Math.max(0, Math.min(1, .18 * ratio));
-        if (ratio < 1 && !music.paused) requestAnimationFrame(step);
-      };
-      requestAnimationFrame(step);
-    }).catch(() => music.remove());
-    audioState.music = music;
+    if (!audioState.unlocked || !audioState.musicEnabled || !(requested || fallback)) { fadeOut(previous); return; }
+
+    function start(src, id, canFallback) {
+      const music = new Audio(src);
+      music.loop = true;
+      music.preload = "auto";
+      music.volume = 0;
+      music.dataset.snugMusic = id;
+      audioState.music = music;
+      document.body.appendChild(music);
+      let failed = false;
+      function fail() {
+        if (failed) return;
+        failed = true;
+        music.pause();
+        music.remove();
+        // Don't restart after the player muted or moved to another scene.
+        if (audioState.music !== music) return;
+        audioState.music = null;
+        if (canFallback && fallback && audioState.musicEnabled && audioState.unlocked && audioState.context === next) {
+          start(fallback, "plaza", false);
+        }
+      }
+      music.addEventListener("error", fail, { once: true });
+      music.play().then(() => {
+        const started = performance.now();
+        const step = (now) => {
+          if (audioState.music !== music || failed || music.paused) return;
+          const ratio = Math.max(0, Math.min(1, (now - started) / 1800));
+          music.volume = Math.max(0, Math.min(1, .18 * ratio));
+          if (ratio < 1) requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      }).catch(fail);
+    }
+
+    start(requested || fallback, requested ? next : "plaza", Boolean(requested && fallback && requested !== fallback));
     fadeOut(previous);
   }
 
@@ -545,10 +566,17 @@ class GameSoundEngine {
     const sound = new Audio(src);
     sound.volume = volume;
     sound.preload = "auto";
+    let fellBack = false;
+    const fallbackOnce = () => {
+      if (fellBack) return;
+      fellBack = true;
+      sound.remove();
+      if (audioState.unlocked && audioState.sfxEnabled) playSynth(normalized);
+    };
     sound.addEventListener("ended", () => sound.remove(), { once: true });
-    sound.addEventListener("error", () => { sound.remove(); playSynth(normalized); }, { once: true });
+    sound.addEventListener("error", fallbackOnce, { once: true });
     document.body.appendChild(sound);
-    sound.play().catch(() => { sound.remove(); playSynth(normalized); });
+    sound.play().catch(fallbackOnce);
   }
 
   function updateToggles() {

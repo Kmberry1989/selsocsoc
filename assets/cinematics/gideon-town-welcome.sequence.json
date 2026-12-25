@@ -1,0 +1,140 @@
+{
+  "schema": "selsocsoc.cinematic.v1",
+  "id": "gideon-town-welcome",
+  "title": "Gideon's Town Welcome",
+  "fps": 30,
+  "duration": 5,
+  "playback": {
+    "nonInteractive": true,
+    "loop": false,
+    "returnControl": true
+  },
+  "set": {
+    "id": "cyclical-city-plaza"
+  },
+  "actors": [
+    {
+      "id": "gideon",
+      "spawn": "stage-left",
+      "beats": [
+        {
+          "time": 0,
+          "duration": 1.2,
+          "action": "neutral",
+          "move": true,
+          "easing": "Smooth in / out"
+        },
+        {
+          "time": 1.2,
+          "duration": 1.8,
+          "action": "wave",
+          "easing": "Smooth in / out"
+        },
+        {
+          "time": 3,
+          "duration": 1.5,
+          "action": "point",
+          "easing": "Smooth in / out"
+        },
+        {
+          "time": 4.5,
+          "duration": 0.5,
+          "action": "neutral",
+          "easing": "Smooth in / out"
+        }
+      ]
+    }
+  ],
+  "camera": {
+    "name": "Welcome in the plaza",
+    "transform": {
+      "position": [
+        0,
+        1.8,
+        7
+      ],
+      "rotationDegrees": [
+        -7,
+        0,
+        0
+      ]
+    },
+    "keys": [
+      {
+        "time": 0,
+        "lens": 32,
+        "frame": "wide",
+        "position": [
+          0,
+          1.8,
+          7
+        ],
+        "rotationDegrees": [
+          -7,
+          0,
+          0
+        ]
+      },
+      {
+        "time": 1.2,
+        "lens": 36,
+        "frame": "medium",
+        "position": [
+          0,
+          1.8,
+          5.8
+        ],
+        "rotationDegrees": [
+          -7,
+          0,
+          0
+        ]
+      },
+      {
+        "time": 4.5,
+        "lens": 36,
+        "frame": "medium",
+        "position": [
+          0,
+          1.8,
+          5.8
+        ],
+        "rotationDegrees": [
+          -7,
+          0,
+          0
+        ]
+      }
+    ]
+  },
+  "lighting": {
+    "rig": "warm-key",
+    "keys": [
+      {
+        "time": 0,
+        "intensity": 1
+      },
+      {
+        "time": 3,
+        "intensity": 1.15
+      }
+    ]
+  },
+  "audio": {
+    "syncMarkers": []
+  },
+  "dialogue": [
+    {
+      "time": 1.2,
+      "end": 3,
+      "speaker": "Gideon",
+      "text": "He's Mr. Mayor Mayor now!"
+    }
+  ],
+  "events": [
+    {
+      "time": 5,
+      "type": "sequence.complete"
+    }
+  ]
+}

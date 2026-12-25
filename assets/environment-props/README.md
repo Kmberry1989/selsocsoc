@@ -65,3 +65,17 @@ Additional prop filenames are discovered and placed on open scenery points aroun
 - Draco-compressed meshes are supported through the bundled decoder.
 
 If a GLB cannot load, the rest of Cyclical City still renders. Named cottages keep their primitive fallback unless the replacement path is present in the generated manifest.
+
+### Pre-import Object Creator check
+
+Before importing a new GLB, run:
+
+```bash
+node scripts/check-creator-glb.mjs --strict /path/to/candidate.glb
+```
+
+The checker reads the GLB container, embedded buffers/textures, mesh accessors,
+source triangle count, and local bounds. It does not rewrite the file. Review
+mobile budget warnings, then visually verify the ground-centered model in the
+game against the actual avatar before shipping. A structurally valid GLB is not
+proof that materials, orientation, baked transforms, or animation are correct.

@@ -43,9 +43,45 @@
     } catch (_) {}
   }
 
+  function packIssues(pack) {
+    if (!pack || !Array.isArray(pack.scenes) || !pack.scenes.length) return ['Dialogue pack has no scenes.'];
+    var issues = [], sceneIds = new Set();
+    pack.scenes.forEach(function (scene) {
+      if (!scene || typeof scene.id !== 'string' || !scene.id.trim() || sceneIds.has(scene.id)) {
+        issues.push('Duplicate or missing scene ID.'); return;
+      }
+      sceneIds.add(scene.id);
+      if (!Array.isArray(scene.nodes) || !scene.nodes.length) { issues.push(scene.id + ': no lines.'); return; }
+      var ids = new Set();
+      scene.nodes.forEach(function (node) {
+        if (!node || typeof node.id !== 'string' || !node.id.trim() || ids.has(node.id)) {
+          issues.push(scene.id + ': duplicate or missing beat ID.'); return;
+        }
+        ids.add(node.id);
+        if (node.line != null && typeof node.line !== 'string') issues.push(node.id + ': line must be text.');
+        if (node.choices != null && !Array.isArray(node.choices)) issues.push(node.id + ': choices must be an array.');
+      });
+      scene.nodes.forEach(function (node) {
+        if (!node) return;
+        var destinations = [node.next];
+        if (Array.isArray(node.choices)) node.choices.forEach(function (choice) {
+          if (!choice || typeof choice !== 'object') issues.push(node.id + ': invalid choice.');
+          else destinations.push(choice.next);
+        });
+        destinations.forEach(function (next) {
+          if (next != null && next !== '' && (typeof next !== 'string' || !ids.has(next))) {
+            issues.push(node.id + ': missing destination ' + String(next));
+          }
+        });
+      });
+    });
+    return issues;
+  }
+
   function playPack(pack, sceneId) {
-    if (!pack || !Array.isArray(pack.scenes) || !pack.scenes.length) {
-      toast('Dialogue pack has no scenes.');
+    var issues = packIssues(pack);
+    if (issues.length) {
+      toast('Dialogue pack rejected: ' + issues[0]);
       return false;
     }
     var scene = null;
@@ -61,8 +97,8 @@
     }
     stop('replaced');
 
-    var byId = {};
-    scene.nodes.forEach(function (n) { if (n && n.id) byId[n.id] = n; });
+    var byId = new Map();
+    scene.nodes.forEach(function (n) { byId.set(n.id, n); });
 
     var overlay = el('div', 'position:fixed;inset:0;z-index:9999;pointer-events:none;');
     overlay.id = 'snug-dialogue-overlay';
@@ -93,11 +129,11 @@
     }
 
     function go(nodeId) {
-      if (!current) return;
+      if (current !== state) return;
       if (current.timer) { clearTimeout(current.timer); current.timer = 0; }
       if (state.steps > 200) { stop('done'); return; }
       state.steps += 1;
-      var node = byId[nodeId];
+      var node = byId.get(nodeId);
       if (!node) { stop('done'); return; }
       speaker.textContent = node.speaker || '';
       // Emoticon signals (user-directed 2026-10-28): a :) :D :P ;) :O :(
@@ -170,6 +206,7 @@
 
   window.__snugDialoguePlayer = {
     play: playPack,
+    validate: packIssues,
     playFile: playFile,
     stop: stop,
     playing: function () { return !!current; }

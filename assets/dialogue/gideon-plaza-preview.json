@@ -1,0 +1,22 @@
+{
+  "scenes": [
+    {
+      "id": "gideon-plaza",
+      "title": "Gideon",
+      "location": "Cyclical City plaza",
+      "nodes": [
+        {
+          "id": "gideon-mayor-line",
+          "speaker": "Gideon",
+          "line": "He's Mr. Mayor Mayor now!",
+          "emotion": "",
+          "animation": "",
+          "condition": "",
+          "advance": "tap",
+          "next": "",
+          "choices": []
+        }
+      ]
+    }
+  ]
+}

@@ -1,8 +1,5 @@
-import('./vendor/three/three.module.js').then((THREE) => {
-const FORMAT = 'cylindric-world-layout';
-const FORMAT_VERSION = 1;
-const WORLD_X_LIMIT = 36;
-const WORLD_Z_LIMIT = 34;
+Promise.all([import('./vendor/three/three.module.js'), import('./world/layout-contract.mjs')]).then(([THREE, contract]) => {
+const { FORMAT, FORMAT_VERSION, WORLD_X_LIMIT, WORLD_Z_LIMIT, layoutIssues, mergeLayout } = contract;
 const PLAYER_RADIUS = 0.3;
 const state = {
   scene: null,
@@ -10,93 +7,23 @@ const state = {
   effective: [],
   targets: new Map(),
   claimed: new WeakSet(),
-  warned: new Set(),
   overridden: new Set(),
   source: 'defaults',
+  status: 'loading',
+  issues: [],
+  ignoredIds: [],
   layers: { biomePaint: [], npcPaths: [], triggerZones: [] },
 };
 
-// World Editor data layers (biomePaint, npcPaths, triggerZones) are validated
-// here. Invalid entries are dropped; missing/empty layers leave systems inert.
-const BIOME_NAMES = ['Clover Commons', 'Whispering Wood', 'Sunmeadow', 'Pondmarsh'];
-const NPC_ROSTER = ['Mayor Mayor', 'Gideon', 'Lyla Lens', 'Chip Chance', 'Barnaby Bargain', 'Pip Parade', 'Agnes Alley', 'Dottie Daly', 'Peggy Plank', 'Mr. Buck Coinsworth', 'Fern Bramble', 'Stanley Stamp', 'Bobby Gill'];
-function sanitizeLayers(data) {
-  const out = { biomePaint: [], npcPaths: [], triggerZones: [] };
-  if (!data || typeof data !== 'object') return out;
-  if (Array.isArray(data.biomePaint)) {
-    for (const d of data.biomePaint) {
-      if (!d || !finite(d.x) || !finite(d.z) || !finite(d.radius) || Number(d.radius) <= 0) continue;
-      if (!BIOME_NAMES.includes(d.biome)) continue;
-      const strength = Math.min(1, Math.max(0.1, Number(d.strength) || 0.5));
-      out.biomePaint.push({ x: Number(d.x), z: Number(d.z), radius: Number(d.radius), biome: d.biome, strength });
-    }
-  }
-  if (Array.isArray(data.npcPaths)) {
-    for (const p of data.npcPaths) {
-      if (!p || typeof p.id !== 'string' || !p.id || typeof p.npc !== 'string' || !NPC_ROSTER.includes(p.npc)) continue;
-      if (!Array.isArray(p.waypoints) || p.waypoints.length < 2) continue;
-      const waypoints = [];
-      for (const w of p.waypoints) {
-        if (!w || !finite(w.x) || !finite(w.z)) continue;
-        waypoints.push({ x: Number(w.x), z: Number(w.z) });
-      }
-      if (waypoints.length < 2) continue;
-      out.npcPaths.push({ id: p.id, name: typeof p.name === 'string' ? p.name : p.id, npc: p.npc, loop: p.loop !== false, waypoints });
-    }
-  }
-  if (Array.isArray(data.triggerZones)) {
-    for (const z of data.triggerZones) {
-      if (!z || typeof z.id !== 'string' || !z.id || !finite(z.x) || !finite(z.z)) continue;
-      if (z.shape !== 'rect' && z.shape !== 'circle') continue;
-      if (z.shape === 'rect' && (!finite(z.width) || !finite(z.depth))) continue;
-      if (z.shape === 'circle' && (!finite(z.radius) || Number(z.radius) <= 0)) continue;
-      if (!['dialogue', 'quest', 'sound', 'camera'].includes(z.event)) continue;
-      out.triggerZones.push({
-        id: z.id, name: typeof z.name === 'string' ? z.name : z.id,
-        shape: z.shape, x: Number(z.x), z: Number(z.z),
-        width: Number(z.width) || 0, depth: Number(z.depth) || 0, radius: Number(z.radius) || 0,
-        event: z.event, config: (z.config && typeof z.config === 'object') ? z.config : {},
-      });
-    }
-  }
-  return out;
-}
 const yAxis = new THREE.Vector3(0, 1, 0);
 const scratchMatrix = new THREE.Matrix4();
 const scratchPosition = new THREE.Vector3();
 const scratchQuaternion = new THREE.Quaternion();
 const scratchScale = new THREE.Vector3();
 
-const finite = (value) => Number.isFinite(Number(value));
-const clampX = (value) => Math.max(-WORLD_X_LIMIT, Math.min(WORLD_X_LIMIT, Number(value)));
-const clampZ = (value) => Math.max(-WORLD_Z_LIMIT, Math.min(WORLD_Z_LIMIT, Number(value)));
 const radians = (clockwiseDegrees) => -Number(clockwiseDegrees || 0) * Math.PI / 180;
 const distance = (object, record) => Math.hypot(object.position.x - record.x, object.position.z - record.z);
 const near = (a, b, tolerance = 0.08) => Math.abs(a - b) <= tolerance;
-
-function validLayout(data) {
-  if (!data || data.format !== FORMAT || data.version !== FORMAT_VERSION || data.units !== 'meters' || !Array.isArray(data.objects)) return false;
-  const ids = new Set();
-  for (const object of data.objects) {
-    if (!object || typeof object.id !== 'string' || !object.id || ids.has(object.id)) return false;
-    if (typeof object.type !== 'string' || !finite(object.x) || !finite(object.y) || !finite(object.z) || !finite(object.rotY) || !finite(object.scale) || Number(object.scale) <= 0) return false;
-    if (object.props != null && (typeof object.props !== 'object' || Array.isArray(object.props))) return false;
-    ids.add(object.id);
-  }
-  return true;
-}
-
-function normalize(record, clampToWalkableBounds = false) {
-  return {
-    ...record,
-    x: clampToWalkableBounds ? clampX(record.x) : Number(record.x),
-    y: Math.max(-12, Math.min(24, Number(record.y))),
-    z: clampToWalkableBounds ? clampZ(record.z) : Number(record.z),
-    rotY: Number(record.rotY),
-    scale: Math.max(0.05, Math.min(8, Number(record.scale))),
-    props: record.props || {},
-  };
-}
 
 async function readJson(url) {
   const response = await fetch(url, { cache: 'no-store' });
@@ -109,42 +36,45 @@ async function loadLayouts() {
   try {
     defaults = await readJson('assets/world/default-layout.json');
   } catch (error) {
+    state.status = 'invalid-defaults';
+    state.issues = ['Default layout could not be read.'];
     console.error('Cyclical City default world layout could not be read.', error);
+    publishDiagnostics();
     return;
   }
-  if (!validLayout(defaults)) {
-    console.error('Cyclical City default world layout is invalid.');
+  const defaultIssues = layoutIssues(defaults);
+  if (defaultIssues.length) {
+    state.status = 'invalid-defaults';
+    state.issues = defaultIssues;
+    console.error('Cyclical City default world layout is invalid.', defaultIssues);
+    publishDiagnostics();
     return;
   }
-  state.defaults = defaults.objects.map((object) => normalize(object));
-  const defaultById = new Map(state.defaults.map((object) => [object.id, object]));
-  let override = null;
+  let candidate;
+  let unreadable = false;
   try {
-    const candidate = await readJson('assets/world/layout.json');
-    if (validLayout(candidate)) override = candidate;
+    candidate = await readJson('assets/world/layout.json');
   } catch {
-    // A missing or unreadable override intentionally falls back without player-facing noise.
+    unreadable = true;
   }
-  const overrideById = new Map();
-  if (override) {
-    for (const object of override.objects) {
-      if (!defaultById.has(object.id)) {
-        if (!state.warned.has(object.id)) {
-          console.warn(`Cyclical City layout ignored unknown object id: ${object.id}`);
-          state.warned.add(object.id);
-        }
-        continue;
-      }
-      const base = defaultById.get(object.id);
-      overrideById.set(object.id, normalize({ ...base, ...object, props: { ...base.props, ...(object.props || {}) } }, true));
-    }
-    state.overridden = new Set(overrideById.keys());
-    state.source = 'layout.json';
-  }
-  state.effective = state.defaults.map((base) => overrideById.get(base.id) || base);
-  // World Editor layers come from the override layout.json if present,
-  // otherwise from the defaults. Empty/missing layers stay inert.
-  state.layers = sanitizeLayers(override || defaults);
+  // The shared, shipped roster provides current names (e.g. added NPCs).
+  // Keep the canonical fallback for older exports if the manifest is unreadable.
+  let npcNames = [];
+  try {
+    const roster = await readJson('assets/npc/manifest.json');
+    if (Array.isArray(roster?.characters)) npcNames = roster.characters.map((character) => character?.name).filter(Boolean);
+  } catch { /* layout remains usable without the manifest */ }
+  const merged = mergeLayout(defaults, candidate, { npcNames });
+  state.defaults = merged.defaults;
+  state.effective = merged.effective;
+  state.overridden = merged.overridden;
+  state.source = merged.source;
+  state.layers = merged.layers;
+  state.issues = merged.overrideIssues;
+  state.ignoredIds = merged.ignoredIds;
+  state.status = merged.overrideIssues.length ? 'invalid-override' : unreadable ? 'defaults-only' : 'ready';
+  if (merged.overrideIssues.length) console.warn('Cyclical City ignored invalid layout override.', merged.overrideIssues);
+  merged.ignoredIds.forEach((id) => console.warn(`Cyclical City layout ignored unknown object id: ${id}`));
   publishDiagnostics();
   scheduleApply();
 }
@@ -155,6 +85,11 @@ function publishDiagnostics() {
     version: FORMAT_VERSION,
     gameVersion: '0.9.45',
     source: state.source,
+    status: state.status,
+    issues: state.issues.slice(),
+    ignoredIds: state.ignoredIds.slice(),
+    overrideCount: state.overridden.size,
+    appliedIds: [...state.targets.keys()],
     objectCount: state.effective.length,
     appliedCount: state.targets.size,
     bounds: { x: WORLD_X_LIMIT, z: WORLD_Z_LIMIT },
@@ -199,6 +134,8 @@ function objectTransformTarget(objects, base) {
     rotationY: object.rotation.y,
     scale: object.scale.clone(),
     baseY: Number.isFinite(object.userData?.baseY) ? object.userData.baseY : null,
+    baseX: Number.isFinite(object.userData?.baseX) ? object.userData.baseX : null,
+    baseRotationY: Number.isFinite(object.userData?.baseRotationY) ? object.userData.baseRotationY : null,
   }));
   return {
     apply(record) {
@@ -212,6 +149,8 @@ function objectTransformTarget(objects, base) {
         entry.object.rotation.y = entry.rotationY + rotationDelta;
         entry.object.scale.copy(entry.scale).multiplyScalar(scaleRatio);
         if (entry.baseY != null) entry.object.userData.baseY = entry.baseY + dy;
+        if (entry.baseX != null) entry.object.userData.baseX = entry.baseX + dx;
+        if (entry.baseRotationY != null) entry.object.userData.baseRotationY = entry.baseRotationY + rotationDelta;
         entry.object.updateMatrixWorld?.(true);
       });
     },
@@ -268,6 +207,9 @@ function easelTarget(base) {
   const canvasMat = new THREE.MeshStandardMaterial({ color: 0xf5efe0, roughness: 0.95, metalness: 0 });
   const group = new THREE.Group();
   group.name = `Easel_${base.id}`;
+  group.position.set(base.x, base.y, base.z);
+  group.rotation.y = radians(base.rotY);
+  group.scale.setScalar(base.scale);
   const legGeo = new THREE.CylinderGeometry(0.035, 0.045, 1.7, 8);
   const legAngles = [0, 2.1, -2.1];
   legAngles.forEach((angle) => {
@@ -431,7 +373,9 @@ function applyLayout(world = window.__snugWorld) {
   if (!state.effective.length || !resetForWorld(world)) return;
   const defaults = new Map(state.defaults.map((object) => [object.id, object]));
   for (const record of state.effective) {
-    if (!state.overridden.has(record.id)) continue;
+    // Easels are authored by this loader, not by the base town scene. They
+    // must exist at their defaults even when an export has no overrides.
+    if (!state.overridden.has(record.id) && defaults.get(record.id)?.props?.source !== 'prop-easel') continue;
     let target = state.targets.get(record.id);
     if (!target) {
       target = resolveTarget(defaults.get(record.id));

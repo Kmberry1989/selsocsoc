@@ -105,7 +105,7 @@ sandbox.globalThis = sandbox.window;
 vm.createContext(sandbox);
 
 for (const f of ['assets/npc-faces.js', 'assets/npc-outfits.js', 'assets/npc-accessories.js']) {
-  vm.runInContext(fs.readFileSync(path.join('/home/hatch/workspace/selsocsoc', f), 'utf8'), sandbox, { filename: f });
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), sandbox, { filename: f });
 }
 
 const npcs = ROSTER.map(([id, mark]) => makeNpc(id, mark));
@@ -146,7 +146,7 @@ setTimeout(() => {
 
   // image files actually exist on disk
   for (const u of [...faceUrls, ...outfitUrls]) {
-    ok(fs.existsSync(path.join('/home/hatch/workspace/selsocsoc', u)), `file exists ${u}`);
+    ok(fs.existsSync(path.join(__dirname, '..', u)), `file exists ${u}`);
   }
 
   console.log(fails === 0 ? '\nALL TESTS PASSED' : `\n${fails} FAILURES`);
