@@ -65,3 +65,5 @@ The hard-coded list excluded Mayor Mayor, Gideon and Kyle, and random selection 
 The graphics checks are functional verification on software WebGL. The builder exports, real-device performance, live multiplayer and persisted inventory are outside these results.
 
 [Second pass with browser exports, measurements and screenshots](second-pass.md)
+
+[Release checklist and furnished-home QA](readiness.md)
