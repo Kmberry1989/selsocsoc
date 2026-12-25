@@ -145,14 +145,18 @@ async function loadEnvironmentManifest() {
   return normalizeEnvironment(await loadJSON('assets/environment-props/manifest.json'));
 }
 
-async function loadFurnitureManifest() {
+export async function loadFurnitureManifest() {
   const source = await loadJSON('assets/furniture/manifest.json', { furniture: [] });
   const seen = new Set();
   return (Array.isArray(source.furniture) ? source.furniture : [])
-    .map((item) => normalizeItem(item, 'furniture', ''))
+    .map((entry) => {
+      const item = normalizeItem(entry, 'furniture', '');
+      return item && { ...item, catalogName: entry.name };
+    })
     .filter((item) => item && !seen.has(item.id) && seen.add(item.id))
-    .map((item) => ({ ...item, category: 'Furniture' }))
-    .sort((a, b) => a.name.localeCompare(b.name));
+    // Prices depend on the existing filename order, even with authored labels.
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .map(({ catalogName, ...item }) => ({ ...item, name: catalogName || item.name, category: 'Furniture' }));
 }
 
 async function loadMinigameManifest() {

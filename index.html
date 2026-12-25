@@ -358,6 +358,12 @@
   </style>
   <link rel="stylesheet" href="assets/icons/icon-system.css">
   <link rel="stylesheet" href="assets/artwork-integration.css" />
+  <style>
+    /* Floating shortcuts otherwise overlap the market's touch targets. */
+    body:has(.shop-grid) :is(.fit-review-launch, .wall-tray-fab, .season-fab) {
+      visibility: hidden !important;
+    }
+  </style>
 </head>
 <body>
   <div data-generated-space-root="" data-generated-space-slug="snug-society"></div>
@@ -901,7 +907,7 @@
   <script src="assets/speaking-mouth.js"></script>
   <script type="application/x-snug-chunk" data-snug-phase="core" data-src="assets/renderer-startup.js"></script>
   <script type="application/x-snug-chunk" data-snug-phase="core" data-src="assets/welcome-cinematic-3d.js"></script>
-  <script type="application/x-snug-chunk" data-snug-phase="core" data-src="assets/selfie-social-society-app.bundle.js?v=20261009"></script>
+  <script type="application/x-snug-chunk" data-snug-phase="core" data-src="assets/selfie-social-society-app.bundle.js?v=20261009-home1"></script>
   <link rel="stylesheet" href="assets/town-life.css">
   <link rel="stylesheet" href="assets/society-plus.css">
   <link rel="stylesheet" href="assets/mailbox-system.css">
