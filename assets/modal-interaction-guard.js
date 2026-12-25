@@ -9,7 +9,7 @@
   };
   const isolateWelcome = (event) => {
     if (!document.documentElement.classList.contains('snug-welcome-active')) return;
-    if (event.target instanceof Element && event.target.closest('.welcome-cinematic')) return;
+    if (event.target instanceof Element && event.target.closest('.welcome-cinematic, .snug-help-backdrop')) return;
     event.preventDefault();
     event.stopImmediatePropagation();
   };

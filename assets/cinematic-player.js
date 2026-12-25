@@ -545,6 +545,17 @@
       try {
         var gltfModP = await import(new URL('assets/vendor/three/GLTFLoader.js', document.baseURI).href);
         var loaderP = new gltfModP.GLTFLoader();
+        // The original oak omits the buffer index on its UV and bark views.
+        // Resolve unambiguous single-buffer views in memory before Three reads them.
+        loaderP.register(function (parser) {
+          return { name: 'SnugPlazaBufferViews', beforeRoot: function () {
+            var doc = parser.json;
+            if (doc.buffers?.length !== 1 || doc.buffers[0].uri) return;
+            (doc.bufferViews || []).forEach(function (view) {
+              if (view.buffer === undefined) view.buffer = 0;
+            });
+          } };
+        });
         var setRes = await fetch(new URL('assets/cinematics/sets/cyclical-city-plaza.json', document.baseURI).href);
         if (!setRes.ok) throw new Error('plaza set ' + setRes.status);
         var setDoc = await setRes.json();
@@ -626,6 +637,8 @@
       lastW = w; lastH = h;
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
+      // Retain at least a 4:3 stage width on narrow screens without changing lens keys.
+      camera.zoom = Math.min(1, camera.aspect * 0.75);
       camera.updateProjectionMatrix();
     }
     resize();

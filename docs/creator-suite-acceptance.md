@@ -40,3 +40,5 @@ available:
   sample prop in the actual town.
 Do not hand-edit their generated artifacts or claim a builder submission from a
 source-only patch.
+
+Browser results, screenshots, opt-in replay steps and builder prompts are in [Creator QA](creator-qa/README.md).

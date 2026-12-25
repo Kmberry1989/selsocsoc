@@ -17,9 +17,17 @@ export function inspectGlb(buffer) {
   }
   try { document = JSON.parse(buffer.subarray(20, 20 + jsonSize).toString('utf8').trim()); }
   catch { return { errors: ['GLB JSON chunk cannot be parsed.'], warnings, bytes: buffer.length, triangles: 0 }; }
+  const record = value => value && typeof value === 'object' && !Array.isArray(value);
+  const records = value => Array.isArray(value) && value.every(record);
+  if (!record(document) || ['buffers', 'bufferViews', 'images', 'meshes', 'accessors'].some(
+    key => key in document && !records(document[key])
+  ) || document.meshes?.some(mesh => !records(mesh.primitives))) {
+    return { errors: ['Invalid GLB document or collection.'], warnings, bytes: buffer.length, triangles: 0 };
+  }
   if (document?.asset?.version !== '2.0') errors.push('Expected asset version 2.0.');
   for (const entry of [...(document.buffers || []), ...(document.images || [])]) {
-    if (entry.uri && !entry.uri.startsWith('data:')) errors.push('External buffer or texture URI: ' + entry.uri);
+    if ('uri' in entry && typeof entry.uri !== 'string') errors.push('Invalid resource URI.');
+    else if (entry.uri && !entry.uri.startsWith('data:')) errors.push('External buffer or texture URI: ' + entry.uri);
   }
   let offset = 20 + jsonSize, binLength = 0;
   while (offset < buffer.length) {
@@ -31,6 +39,17 @@ export function inspectGlb(buffer) {
   }
   const inlineBuffer = (document.buffers || [])[0];
   if (inlineBuffer && !inlineBuffer.uri && inlineBuffer.byteLength > binLength) errors.push('Embedded binary buffer exceeds GLB binary chunk.');
+  for (const [i, view] of (document.bufferViews || []).entries()) {
+    const source = document.buffers?.[view.buffer];
+    if (!Number.isInteger(view.buffer) || !source) {
+      errors.push('Invalid or missing buffer index on bufferView ' + i);
+      continue;
+    }
+    const start = view.byteOffset ?? 0;
+    if (!Number.isSafeInteger(start) || start < 0 || !Number.isSafeInteger(view.byteLength) ||
+        view.byteLength <= 0 || !Number.isSafeInteger(source.byteLength) ||
+        start + view.byteLength > source.byteLength) errors.push('Out-of-range bufferView ' + i);
+  }
   const accessors = document.accessors || [];
   let triangles = 0, primitives = 0;
   const bounds = [];
