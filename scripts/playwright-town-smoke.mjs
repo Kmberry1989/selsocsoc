@@ -36,7 +36,7 @@ try {
       blocked.add(url);
       return route.abort();
     });
-    const layout = exportsDir ? path.join(exportsDir, "layout.json") : "docs/creator-qa/plaza-cottage.layout.json";
+    const layout = exportsDir ? path.join(exportsDir, "layout.json") : process.env.AUDIT_LAYOUT || "docs/creator-qa/plaza-cottage.layout.json";
     await page.route(origin + "/assets/world/layout.json", route => route.fulfill({ path: layout }));
     if (exportsDir) {
       await page.route(origin + "/assets/cinematics/gideon-town-welcome.sequence.json",

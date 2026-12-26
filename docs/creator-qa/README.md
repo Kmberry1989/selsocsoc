@@ -1,5 +1,7 @@
 # Review fixtures for the existing web artifacts
 
+[Pinned builder regression cases and executable checks](builder/README.md)
+
 Use each repository’s plan → build → audit → submit workflow on a review copy. Do not publish to production or edit generated bundles.
 
 ## World Editor change request
@@ -12,7 +14,7 @@ Import plaza-cottage.layout.json over the defaults. Re-export and load it only t
 
 Use the game’s original avatar as a removable meter reference. Show transformed world bounds, including parent transforms, beside the preview. Exclude guides and avatar from export. Report bytes, triangles and external dependencies before download. Warn above 2,000,000 bytes or 25,000 source triangles. Reject broken containers and external files. Reopen exported GLB, compare dimensions and test beside the avatar in a disposable town scene.
 
-Use assets/environment-props/props/rock-cluster.glb as the known-good input (2,284 bytes, 36 triangles). Run node scripts/check-creator-glb.mjs --strict on the output. Use tests/creator-glb.test.mjs for malformed, external-image and over-budget cases. Accessor bounds alone cannot prove world scale.
+Import the [native two-part recipe](builder/visibility.object.json). Use assets/environment-props/props/rock-cluster.glb only as a downstream loader control (2,284 bytes, 36 triangles). Run node scripts/check-creator-glb.mjs --strict on the output. Use tests/creator-glb.test.mjs for malformed, external-image and over-budget cases. Accessor bounds alone cannot prove world scale.
 
 ## Local game replay
 
